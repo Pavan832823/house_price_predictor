@@ -1,0 +1,474 @@
+{% extends "base.html" %}
+{% block title %}HouseVision AI — House Price Prediction{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <!-- ── HERO ────────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <p class="hero-eyebrow">Image-First · AI-Powered · Real Estate Valuation</p>
+    <h1 class="hero-title">What is This<br><em>House Worth?</em></h1>
+    <p class="hero-desc">
+      Drop any house photo — our AI classifies the property type using
+      <strong>MobileNetV2</strong>, analyzes visual quality with <strong>OpenCV</strong>,
+      then predicts the price with <strong>XGBoost</strong>. Get instant estimates in
+      <strong>USD &amp; INR</strong>.
+    </p>
+    <div class="hero-tags">
+      <span class="tag">📸 Image Only Required</span>
+      <span class="tag">📐 sq.ft Optional</span>
+      <span class="tag">🇮🇳 India Tiers Included</span>
+      <span class="tag">🔄 Live INR Rate</span>
+    </div>
+  </section>
+
+  <!-- ── INPUT CARD ───────────────────────────────────────────────────────── -->
+  <section class="input-section">
+
+    <!-- Tab Switcher -->
+    <div class="tabs">
+      <button class="tab active" id="tab-up" onclick="setTab('up',this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+        Upload Image
+      </button>
+      <button class="tab" id="tab-cam" onclick="setTab('cam',this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        Live Camera
+      </button>
+    </div>
+
+    <!-- Upload Panel -->
+    <div id="panel-up" class="input-card">
+
+      <!-- Drop Zone -->
+      <div class="dropzone" id="dz" onclick="document.getElementById('file-in').click()">
+        <input type="file" id="file-in" name="image" accept="image/*" hidden/>
+        <div class="dz-idle" id="dz-idle">
+          <div class="dz-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </div>
+          <h3>Drop a house photo here</h3>
+          <p>or click to browse · JPG, PNG, WEBP up to 16MB</p>
+        </div>
+        <img id="dz-preview" class="dz-preview hidden" alt="Preview"/>
+        <div class="dz-overlay hidden" id="dz-overlay">
+          <button class="dz-change-btn" onclick="event.stopPropagation(); changeImage()">Change Photo</button>
+        </div>
+      </div>
+
+      <!-- Optional sq.ft -->
+      <div class="optional-row">
+        <div class="optional-label">
+          <span class="opt-badge" style="background:#e67e22;color:#fff;">Recommended</span>
+          Square Footage — <strong>enter for accurate result</strong>
+        </div>
+        <input class="sqft-input" type="number" id="sqft-up" name="sq_ft"
+               placeholder="⚠️ Enter sq.ft (e.g. 1500)" min="50" max="50000"/>
+      </div>
+
+      <button class="predict-btn" id="btn-up" onclick="predictUpload()">
+        <span class="btn-inner">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Predict Price
+        </span>
+        <span class="btn-loading hidden">
+          <div class="btn-spinner"></div> Analyzing…
+        </span>
+      </button>
+    </div>
+
+    <!-- Camera Panel -->
+    <div id="panel-cam" class="input-card hidden">
+      <div class="cam-container">
+        <video id="cam-video" autoplay playsinline class="hidden"></video>
+        <canvas id="cam-canvas" hidden></canvas>
+        <img id="cam-snap" class="cam-snap hidden" alt="Captured"/>
+        <div class="cam-placeholder" id="cam-placeholder">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".3"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          <p>Camera not started</p>
+        </div>
+      </div>
+      <div class="cam-controls">
+        <button class="cam-btn-start" id="cam-start" onclick="startCam()">📷 Start Camera</button>
+        <button class="cam-btn-capture hidden" id="cam-capture" onclick="snapCam()">⚡ Capture Photo</button>
+        <button class="cam-btn-retake hidden" id="cam-retake" onclick="retakeCam()">🔄 Retake</button>
+      </div>
+      <div class="optional-row">
+        <div class="optional-label">
+          <span class="opt-badge" style="background:#e67e22;color:#fff;">Recommended</span>
+          Square Footage — <strong>enter for accurate result</strong>
+        </div>
+        <input class="sqft-input" type="number" id="sqft-cam" placeholder="⚠️ Enter sq.ft (e.g. 1500)" min="50" max="50000"/>
+      </div>
+      <button class="predict-btn hidden" id="btn-cam" onclick="predictCam()">
+        <span class="btn-inner">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Predict Price
+        </span>
+        <span class="btn-loading hidden"><div class="btn-spinner"></div> Analyzing…</span>
+      </button>
+    </div>
+
+  </section><!-- /input-section -->
+
+  <!-- ── ERROR ─────────────────────────────────────────────────────────────── -->
+  <div id="error-box" class="error-box hidden">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span id="error-text"></span>
+  </div>
+
+  <!-- ── RESULTS ────────────────────────────────────────────────────────────── -->
+  <section id="results" class="results hidden">
+
+    <!-- Classification Banner -->
+    <div class="cls-banner" id="cls-banner">
+      <div class="cls-icon" id="cls-icon">🏠</div>
+      <div class="cls-info">
+        <div class="cls-type" id="cls-type">—</div>
+        <div class="cls-meta" id="cls-meta">—</div>
+      </div>
+      <div class="cls-conf">
+        <div class="cls-conf-label">Classifier Confidence</div>
+        <div class="cls-conf-bar-track"><div class="cls-conf-bar" id="cls-conf-bar"></div></div>
+        <div class="cls-conf-val" id="cls-conf-val">—</div>
+      </div>
+    </div>
+
+    <!-- Pipeline steps indicator -->
+    <div class="steps-done">
+      <div class="step-done" id="sd1"><span class="sd-check">✓</span> Classified</div>
+      <div class="sd-line"></div>
+      <div class="step-done" id="sd2"><span class="sd-check">✓</span> Analyzed</div>
+      <div class="sd-line"></div>
+      <div class="step-done" id="sd3"><span class="sd-check">✓</span> Predicted</div>
+      <div class="sd-line"></div>
+      <div class="step-done" id="sd4"><span class="sd-check">✓</span> Converted</div>
+    </div>
+
+    <!-- Quality Score -->
+    <div class="quality-row">
+      <div class="q-grade" id="q-grade">—</div>
+      <div class="q-middle">
+        <div class="q-label">Visual Quality Score</div>
+        <div class="q-track"><div class="q-fill" id="q-fill"></div></div>
+      </div>
+      <div class="q-right">
+        <div class="q-score" id="q-score">—/100</div>
+        <div class="q-conf" id="q-conf">—% confidence</div>
+      </div>
+    </div>
+
+    <!-- Main Price Cards -->
+    <div class="price-cards">
+      <div class="pc usd-pc">
+        <div class="pc-header">
+          <span class="pc-flag">🇺🇸</span>
+          <span class="pc-country">United States · USD</span>
+        </div>
+        <div class="pc-price" id="pc-usd">—</div>
+        <div class="pc-range" id="pc-usd-range">— to —</div>
+      </div>
+      <div class="pc inr-pc">
+        <div class="pc-header">
+          <span class="pc-flag">🇮🇳</span>
+          <span class="pc-country">India · INR (USD Conversion)</span>
+        </div>
+        <div class="pc-price" id="pc-inr">—</div>
+        <div class="pc-sub" id="pc-inr-l">—</div>
+        <div class="pc-range" id="pc-inr-range">— to —</div>
+      </div>
+    </div>
+
+    <!-- India Market Tiers -->
+    <div class="india-block">
+      <div class="india-header">
+        <span>🏡 India Market Estimates by City Tier</span>
+        <span class="india-sqft-tag" id="india-sqft-tag">—</span>
+      </div>
+      <div class="india-tiers">
+        <div class="tier-card">
+          <div class="tier-name">Tier 1 Cities</div>
+          <div class="tier-cities">Mumbai · Delhi · Bengaluru</div>
+          <div class="tier-price" id="t1-price">—</div>
+          <div class="tier-sub" id="t1-sub">—</div>
+        </div>
+        <div class="tier-card tier-highlight">
+          <div class="tier-badge">Most Common</div>
+          <div class="tier-name">Tier 2 Cities</div>
+          <div class="tier-cities">Hyderabad · Chennai · Pune</div>
+          <div class="tier-price" id="t2-price">—</div>
+          <div class="tier-sub" id="t2-sub">—</div>
+        </div>
+        <div class="tier-card">
+          <div class="tier-name">Tier 3 Cities</div>
+          <div class="tier-cities">Other cities</div>
+          <div class="tier-price" id="t3-price">—</div>
+          <div class="tier-sub" id="t3-sub">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exchange Strip -->
+    <div class="ex-strip">
+      <div>Live Exchange Rate</div>
+      <div>1 USD = <strong id="ex-rate">—</strong> INR</div>
+      <div id="sq-info" class="sq-info-tag"></div>
+    </div>
+
+    <!-- OpenCV Analysis -->
+    <div class="cv-block">
+      <div class="cv-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        OpenCV Visual Analysis
+      </div>
+      <div id="cv-bars" class="cv-bars"></div>
+    </div>
+
+    <!-- Top Detected Labels -->
+    <div class="labels-block">
+      <div class="labels-title">🤖 MobileNetV2 Top Detections</div>
+      <div id="top-labels" class="top-labels"></div>
+    </div>
+
+    <!-- Breakdown Toggle -->
+    <div class="breakdown">
+      <button class="bd-toggle" onclick="toggleBD(this)">
+        <span>📊 Prediction Breakdown</span>
+        <span class="bd-arrow">▼</span>
+      </button>
+      <div class="bd-body hidden" id="bd-body"></div>
+    </div>
+
+  </section><!-- /results -->
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script>
+// ═══════════════════════════════════════════════════
+//  HouseVision AI — Frontend Logic
+// ═══════════════════════════════════════════════════
+
+// ── Tab ────────────────────────────────────────────
+function setTab(id, btn) {
+  ['up','cam'].forEach(t => {
+    document.getElementById(`panel-${t}`).classList.add('hidden');
+    document.getElementById(`tab-${t}`).classList.remove('active');
+  });
+  document.getElementById(`panel-${id}`).classList.remove('hidden');
+  btn.classList.add('active');
+}
+
+// ── Upload file preview ────────────────────────────
+const fileIn = document.getElementById('file-in');
+fileIn.addEventListener('change', function() {
+  if (!this.files[0]) return;
+  const r = new FileReader();
+  r.onload = e => showDropPreview(e.target.result);
+  r.readAsDataURL(this.files[0]);
+});
+
+function showDropPreview(src) {
+  const prev = document.getElementById('dz-preview');
+  const idle = document.getElementById('dz-idle');
+  const overlay = document.getElementById('dz-overlay');
+  prev.src = src;
+  prev.classList.remove('hidden');
+  idle.classList.add('hidden');
+  overlay.classList.remove('hidden');
+}
+
+function changeImage() {
+  document.getElementById('file-in').click();
+}
+
+// ── Drag & Drop ────────────────────────────────────
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dz-hover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dz-hover'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('dz-hover');
+  const f = e.dataTransfer.files[0];
+  if (!f) return;
+  const dt = new DataTransfer(); dt.items.add(f);
+  fileIn.files = dt.files;
+  fileIn.dispatchEvent(new Event('change'));
+});
+
+// ── Upload Predict ─────────────────────────────────
+async function predictUpload() {
+  const file = fileIn.files[0];
+  if (!file) { showError('Please select or drop a house image first.'); return; }
+  const fd = new FormData();
+  fd.append('image', file);
+  const sq = document.getElementById('sqft-up').value.trim();
+  if (sq) fd.append('sq_ft', sq);
+  await runPredict('/predict/upload', null, fd, 'btn-up');
+}
+
+// ── Camera Predict ─────────────────────────────────
+async function predictCam() {
+  if (!window.capturedData) { showError('Please capture a photo first.'); return; }
+  const sq = document.getElementById('sqft-cam').value.trim();
+  await runPredict('/predict/capture', {
+    image_data: window.capturedData,
+    sq_ft: sq || null,
+  }, null, 'btn-cam');
+}
+
+// ── Core fetch ─────────────────────────────────────
+async function runPredict(url, jsonBody, formData, btnId) {
+  hideError();
+  setBtnLoading(btnId, true);
+  try {
+    const opts = jsonBody
+      ? { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(jsonBody) }
+      : { method:'POST', body: formData };
+    const res  = await fetch(url, opts);
+    const data = await res.json();
+    if (!data.success) { showError(data.error || 'Prediction failed.'); return; }
+    renderResult(data);
+  } catch(err) {
+    showError('Network error: ' + err.message);
+  } finally {
+    setBtnLoading(btnId, false);
+  }
+}
+
+// ── Render Result ──────────────────────────────────
+const HOUSE_ICONS = {
+  luxury_villa:'🏰', modern_house:'🏠', apartment:'🏢',
+  townhouse:'🏘️', cottage:'🛖', old_house:'🏚️',
+  commercial:'🏗️', unknown:'🏠',
+};
+const HOUSE_LABELS = {
+  luxury_villa:'Luxury Villa', modern_house:'Modern House', apartment:'Apartment',
+  townhouse:'Townhouse', cottage:'Cottage / Farmhouse', old_house:'Old / Heritage House',
+  commercial:'Commercial Property', unknown:'Unknown Type',
+};
+
+function renderResult(data) {
+  const rp = document.getElementById('results');
+  rp.classList.remove('hidden');
+
+  const cls = data.classification;
+  const p   = data.prices;
+  const m   = p.meta;
+  const cv  = p.cv_scores;
+  const im  = p.india_market;
+
+  // ── Classification banner ──────────────────────
+  const ht = cls.house_type;
+  document.getElementById('cls-icon').textContent  = HOUSE_ICONS[ht] || '🏠';
+  document.getElementById('cls-type').textContent  = HOUSE_LABELS[ht] || ht;
+  document.getElementById('cls-meta').textContent  = `via ${cls.classifier}`;
+  document.getElementById('cls-conf-bar').style.width = (cls.confidence * 100).toFixed(1) + '%';
+  document.getElementById('cls-conf-val').textContent = (cls.confidence * 100).toFixed(1) + '%';
+
+  // ── Quality grade ──────────────────────────────
+  const grade = m.grade;
+  const gEl = document.getElementById('q-grade');
+  gEl.textContent  = grade;
+  gEl.className    = `q-grade grade-${grade}`;
+  document.getElementById('q-fill').style.width  = m.quality_score + '%';
+  document.getElementById('q-score').textContent = m.quality_score + '/100';
+  document.getElementById('q-conf').textContent  = m.confidence + '% confidence';
+
+  // ── USD / INR ──────────────────────────────────
+  document.getElementById('pc-usd').textContent      = p.usd.main;
+  document.getElementById('pc-usd-range').textContent= `${p.usd.low} – ${p.usd.high}`;
+  document.getElementById('pc-inr').textContent      = p.inr.main;
+  document.getElementById('pc-inr-l').textContent    = p.inr.lakhs + (p.inr.crores ? ' · ' + p.inr.crores : '');
+  document.getElementById('pc-inr-range').textContent= `${p.inr.low} – ${p.inr.high}`;
+
+  // ── India tiers ────────────────────────────────
+  document.getElementById('t1-price').textContent = im.tier1.str;
+  document.getElementById('t1-sub').textContent   = im.tier1.lakhs + (im.tier1.crores ? ' · ' + im.tier1.crores : '');
+  document.getElementById('t2-price').textContent = im.tier2.str;
+  document.getElementById('t2-sub').textContent   = im.tier2.lakhs + (im.tier2.crores ? ' · ' + im.tier2.crores : '');
+  document.getElementById('t3-price').textContent = im.tier3.str;
+  document.getElementById('t3-sub').textContent   = im.tier3.lakhs + (im.tier3.crores ? ' · ' + im.tier3.crores : '');
+
+  const sqLabel = im.sq_ft_estimated
+    ? `📐 ${im.sq_ft_used.toLocaleString()} sq.ft (AI estimated from image${im.sq_ft_geometric ? ' · geometric' : ''})`
+    : `📐 ${im.sq_ft_used.toLocaleString()} sq.ft (entered)`;
+  document.getElementById('india-sqft-tag').textContent = sqLabel;
+
+  // ── Exchange ───────────────────────────────────
+  document.getElementById('ex-rate').textContent = m.exchange_rate;
+  const sqInfo = document.getElementById('sq-info');
+  sqInfo.textContent = im.sq_ft_estimated
+    ? '📐 sq.ft auto-estimated from house type'
+    : `📐 ${im.sq_ft_used.toLocaleString()} sq.ft entered`;
+
+  // ── CV bars ────────────────────────────────────
+  const cvLabels = {
+    brightness: '💡 Brightness',
+    edge_detail:'🏗️ Edge Detail',
+    color:      '🎨 Color Quality',
+    sharpness:  '🔭 Sharpness',
+    texture:    '🪵 Texture',
+    spaciousness:'🏛️ Spaciousness',
+  };
+  document.getElementById('cv-bars').innerHTML =
+    Object.entries(cv).map(([k,v]) => `
+      <div class="cv-row">
+        <span class="cv-lbl">${cvLabels[k]||k}</span>
+        <div class="cv-track"><div class="cv-fill" style="width:${(v*100).toFixed(1)}%"></div></div>
+        <span class="cv-pct">${(v*100).toFixed(0)}%</span>
+      </div>`).join('');
+
+  // ── Top labels ─────────────────────────────────
+  document.getElementById('top-labels').innerHTML =
+    (cls.top_labels || []).map(([lbl, sc]) => `
+      <div class="tl-item">
+        <span class="tl-name">${lbl.replace(/_/g,' ')}</span>
+        <div class="tl-bar-track"><div class="tl-bar" style="width:${Math.min(sc*100*5, 100).toFixed(0)}%"></div></div>
+        <span class="tl-sc">${(sc*100).toFixed(1)}%</span>
+      </div>`).join('');
+
+  // ── Breakdown ──────────────────────────────────
+  document.getElementById('bd-body').innerHTML = `
+    <div class="bd-grid">
+      <div class="bd-cell"><div class="bd-k">House Type</div><div class="bd-v">${HOUSE_LABELS[ht]}</div></div>
+      <div class="bd-cell"><div class="bd-k">Classifier</div><div class="bd-v">${cls.classifier}</div></div>
+      <div class="bd-cell"><div class="bd-k">CV Multiplier</div><div class="bd-v">×${m.cv_multiplier}</div></div>
+      <div class="bd-cell"><div class="bd-k">Room Context</div><div class="bd-v">${m.room_context.replace(/_/g,' ')}</div></div>
+      <div class="bd-cell"><div class="bd-k">Context Bonus</div><div class="bd-v">×${m.ctx_bonus}</div></div>
+      <div class="bd-cell"><div class="bd-k">Model R²</div><div class="bd-v">${data.model_r2}%</div></div>
+    </div>`;
+
+  // Animate bars after DOM update
+  setTimeout(() => {
+    document.querySelectorAll('.cv-fill, .tl-bar, .cls-conf-bar, .q-fill').forEach(el => {
+      el.style.transition = 'width 1s cubic-bezier(.4,0,.2,1)';
+    });
+  }, 50);
+
+  rp.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// ── Helpers ────────────────────────────────────────
+function showError(msg) {
+  document.getElementById('error-text').textContent = msg;
+  document.getElementById('error-box').classList.remove('hidden');
+  document.getElementById('error-box').scrollIntoView({ behavior:'smooth' });
+}
+function hideError() { document.getElementById('error-box').classList.add('hidden'); }
+
+function setBtnLoading(id, on) {
+  const btn = document.getElementById(id);
+  btn.querySelector('.btn-inner').classList.toggle('hidden', on);
+  btn.querySelector('.btn-loading').classList.toggle('hidden', !on);
+  btn.disabled = on;
+}
+
+function toggleBD(btn) {
+  const body  = document.getElementById('bd-body');
+  const arrow = btn.querySelector('.bd-arrow');
+  body.classList.toggle('hidden');
+  arrow.textContent = body.classList.contains('hidden') ? '▼' : '▲';
+}
+</script>
+{% endblock %}

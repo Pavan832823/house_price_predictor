@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>{% block title %}HouseVision AI{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-left">
+      <div class="nav-logo"><span>⌂</span></div>
+      <div>
+        <div class="nav-brand">HouseVision<span class="nav-ai">AI</span></div>
+        <div class="nav-sub">Image-First Price Intelligence</div>
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="pipeline-steps">
+        <div class="ps"><div class="ps-num">1</div><div class="ps-label">Classify</div></div>
+        <div class="ps-arrow">→</div>
+        <div class="ps"><div class="ps-num">2</div><div class="ps-label">Analyze</div></div>
+        <div class="ps-arrow">→</div>
+        <div class="ps"><div class="ps-num">3</div><div class="ps-label">Predict</div></div>
+        <div class="ps-arrow">→</div>
+        <div class="ps"><div class="ps-num">4</div><div class="ps-label">Convert</div></div>
+      </div>
+    </div>
+  </nav>
+  <main>{% block content %}{% endblock %}</main>
+  <footer>
+    <div class="footer-inner">
+      <span>MobileNetV2 · EfficientNetV2S · OpenCV · XGBoost</span>
+      <span class="footer-dot">·</span>
+      <span>Estimates are for informational purposes only</span>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
